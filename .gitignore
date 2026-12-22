@@ -1,0 +1,13 @@
+.deps/
+build/
+*.p12
+*.jks
+*.keystore
+*.apk
+*.idsig
+.env
+local.properties
+.idea/
+*.iml
+__pycache__/
+.DS_Store
