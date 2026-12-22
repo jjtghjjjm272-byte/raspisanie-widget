@@ -149,11 +149,14 @@ final class ImportFile {
     }
     static String tidy(String text){
         return text.replaceAll("(?m)^\\s*[|]\\s*","").replaceAll("(?m)[|]\\s*$","")
-                .replaceAll("(?i)(?<!\\d)9\\s*[гrG](?!\\p{L})","9Г")
-                .replaceAll("(?i)(?<!\\d)[8ВB]\\s*[бb6](?![\\p{L}\\d])","8Б")
+                .replaceAll("(?im)(?<![\\p{L}\\d])(?:9|Э|э|Я|q|g)\\s*[-«\"]?\\s*[гГrG](?![\\p{L}\\d])","9Г")
+                .replaceAll("(?im)(?<![\\p{L}\\d])[8ВB]\\s*[-«\"]?\\s*[бБbB](?![\\p{L}\\d])","8Б")
+                .replaceAll("(?im)^(?:8|В|B)\\s*6(?=\\s+(?:класс|п[нтоя]|вт|с[рбу]|чт|расписание)|\\s*:?$)","8Б")
+                .replaceAll("(?<![\\p{L}\\d])(?:З|з)(?=\\d{2}\\b)","3")
+                .replaceAll("(?m)^\\s*[IlІ](?=[.)]\\s*\\p{L})","1")
                 .replaceAll("(?<=\\d)[;꞉](?=\\d\\d\\b)",":")
                 .replaceAll("(?<=[0-9:])[ОOоo](?=\\d|\\b)","0")
-                .replaceAll("(?m)^[ОOоo](?=\\d[:.])","0")
+                .replaceAll("(?m)^[ОOоo](?=\\d[.:])","0")
                 .replaceAll("(?m)^([1-9])[,.]\\s*(?=\\p{L})","$1. ")
                 .replaceAll("(?m)[ \\t]{4,}","\t").trim();
     }

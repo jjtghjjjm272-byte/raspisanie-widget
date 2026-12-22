@@ -90,6 +90,7 @@ final class Book {
     int[] period(String g,String day,int n){
         if(n<1||n>12)throw new IllegalArgumentException("Укажи номер занятия от 1 до 12.");
         for(String b:new String[]{bells(g),BELL}){
+            if(g.equals(M)&&b.equals(BELL))continue;
             Slot x=get(b,day).get(n);
             if(x!=null)return new int[]{x.start,x.end};
         }

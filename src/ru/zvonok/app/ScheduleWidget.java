@@ -82,6 +82,18 @@ public final class ScheduleWidget extends AppWidgetProvider {
         r.setChronometerCountDown(id,true);
         r.setChronometer(id,SystemClock.elapsedRealtime()+Math.max(0,target-System.currentTimeMillis()),null,target>0);
     }
+    static String compact(String name){
+        switch(name){
+            case "Русский язык":return "Русский";
+            case "Физкультура":return "Физ-ра";
+            case "Обществознание":return "Общество";
+            case "Разговоры о важном":return "Разговоры";
+            case "Вероятность и статистика":return "Вер. и стат.";
+            case "Информатика":return "Информ.";
+            case "Английский":return "Англ. язык";
+            default:return name;
+        }
+    }
     static RemoteViews draw(Context c,Book book,Moment m,int width,int height){
         RemoteViews r=new RemoteViews(c.getPackageName(),R.layout.widget);
         boolean narrow=width<300,shorter=height<194,tiny=height<162;
@@ -100,7 +112,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
             if(over)focus=p.lastEntry().getValue();
             int[] ids=IDS[idx];
             text(r,ids[0],focus==null?"":focus.place().isEmpty()?"каб. —":focus.place());
-            text(r,ids[1],focus==null?(book.known(GROUPS[idx],m.day)?"Выходной":"Нет данных"):focus.name);
+            text(r,ids[1],focus==null?(book.known(GROUPS[idx],m.day)?"Выходной":"Нет данных"):(narrow||focus.name.length()>16?compact(focus.name):focus.name));
             size(r,ids[1],narrow||focus!=null&&focus.name.length()>14?13:15);
             text(r,ids[2],focus==null?"Открыть чат":focus.range());
             if(!tiny)visible(r,ids[2],true);
@@ -118,8 +130,11 @@ public final class ScheduleWidget extends AppWidgetProvider {
                 Slot x=j<extra&&start+j<list.size()?list.get(start+j):null;
                 int id=ids[5+j];visible(r,id,x!=null&&x!=focus);
                 if(x!=null){
-                    SpannableString line=new SpannableString(clock(x.start)+"  "+x.name+(x.room.isEmpty()?"":" · "+x.room));
-                    line.setSpan(new ForegroundColorSpan(WHITE),7,7+x.name.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    String shortName=width<355?compact(x.name):x.name;
+                    String suffix=x.room.isEmpty()?"":" · "+x.room;
+                    if(narrow&&shortName.length()+suffix.length()>13)suffix="";
+                    SpannableString line=new SpannableString(clock(x.start)+"  "+shortName+suffix);
+                    line.setSpan(new ForegroundColorSpan(WHITE),7,7+shortName.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     text(r,id,line);
                 }
             }
@@ -127,7 +142,8 @@ public final class ScheduleWidget extends AppWidgetProvider {
         boolean waiting=m.bus>m.t;
         timer(r,R.id.bus_timer,waiting?m.at(m.bus):0);
         size(r,R.id.bus_timer,narrow||m.bus-m.t>=60?14:18);
-        text(r,R.id.route,(narrow?"":"Автобус ")+m.route);
+        text(r,R.id.route,(width<395?"":"Автобус ")+m.route);
+        if(width<395){size(r,R.id.route,12);r.setTextColor(R.id.route,WHITE);}
         visible(r,R.id.bus_status,!waiting);
         text(r,R.id.bus_status,m.bus==-2?"Нет данных":m.bus==-1?"Рейсов нет":"Сейчас");
         r.setTextColor(R.id.bus_status,m.bus==m.t?GREEN:GRAY);
@@ -141,6 +157,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
             int id=PAIRS[j];visible(r,id,display||j==0);
             if(display){
                 Slot x=pairs.get(first+j);
+                size(r,id,narrow||x.name.length()>15?10:11);
                 text(r,id,x.n+" · "+x.name);
                 r.setTextColor(id,x==now?GREEN:WHITE);
             }else text(r,id,book.known(M,m.day)?"Нет занятий":"Нет расписания");

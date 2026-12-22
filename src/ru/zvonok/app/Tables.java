@@ -47,7 +47,7 @@ final class Tables {
                 continue;
             }
             if(has(line,"предмет|день недели|номер урока")&&has(line,"кабинет|время|класс|день|начало"))continue;
-            boolean row=delim.equals("\\t")||delim.equals("\\|")||has(line,"\\d{1,2}[:.]\\d{2}"+delim+"\\d{1,2}[:.]\\d{2}")||
+            boolean row=delim.equals("\\t")||delim.equals("\\|")||has(line,"\\d{1,2}[.:]\\d{2}"+delim+"\\d{1,2}[.:]\\d{2}")||
                 (cells.length>=3&&Arrays.stream(cells).anyMatch(v->v.matches("\\d{1,4}")));
             if(row){
                 List<String> bits=new ArrayList<>();

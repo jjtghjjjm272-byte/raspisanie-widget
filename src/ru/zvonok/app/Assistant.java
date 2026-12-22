@@ -45,7 +45,7 @@ final class Assistant {
         boolean follow=has(s,"^(а |и |тогда |теперь |еще |у них|а\\b)")||s.matches("(?s).*(?:тоже|там|это же|так же)\\??$");
         IntentModel.Prediction pred=model.classify(s.substring(0,Math.min(450,s.length())));
         String intent=pred.label;
-        if(!document&&!multiline&&!hasTime&&(has(s,"^\\s*(?:помощь|справка|инструкция|пример|привет|приветик|что ты умеешь|команды|как (?:добавить|загрузить|настроить|пользоваться|импортировать))")||intent.equals("help")&&pred.sure()&&!commands)){
+        if(!document&&!multiline&&!hasTime&&(has(s,"^\\s*(?:помощь|справка|инструкция|пример|привет|приветик|что ты умеешь|команды|как (?:добавить|загрузить|настроить|пользоваться|импортировать))")||intent.equals("help")&&pred.sure()&&!commands&&g.isEmpty()&&n==0&&sub.isEmpty()&&!dance&&!bus)){
             return new Reply(HELP);
         }
         if(!document&&!hasTime&&!commands&&intent.equals("thanks")&&pred.sure()&&g.isEmpty()&&sub.isEmpty()&&!bus&&!dance&&!multiline)return new Reply("Пожалуйста! Если что-то изменится, просто напиши сюда.");
@@ -58,6 +58,12 @@ final class Assistant {
             Planner p=new Planner(b,today,useContext?lastGroup:"",useContext&&d.isEmpty()?lastDay:"");
             p.parse(input);
             Reply r=new Reply(p);r.original=input;return r;
+        }
+        String computed=Advice.answer(b,now,s,g,d,sub,lastGroup);
+        if(computed!=null){
+            if(!g.isEmpty())lastGroup=g;
+            lastDay=d;lastSubject=sub;lastIntent=sub.isEmpty()?"list":"find";lastN=0;
+            return new Reply(computed);
         }
         if(has(s,"\\bзвонк[а-я]*\\b|\\bзвонок\\b")&&has(s,"расписание|покажи|список|все звонки")){
             String dd=d.isEmpty()?today.toString():d;
@@ -83,7 +89,7 @@ final class Assistant {
         if(bus&&sub.isEmpty())intent="bus";
         if(intent.equals("bus")&&has(s,"девят|одиннадц|автобус|маршрут|рейс")==false&&!bus&&!follow)intent="list";
         if(intent.equals("dance")&&!dance&&!follow)intent="list";
-        if(g.isEmpty()&&(follow||!lastGroup.isEmpty()&&!has(s,"все классы|оба класса|общ[еий]")))g=lastGroup;
+        if(g.isEmpty()&&(follow||!lastGroup.isEmpty()&&!has(s,"все классы|всех классов|оба класса|обоих классов|общ[еий]")))g=lastGroup;
         if(d.isEmpty())d=follow&&!lastDay.isEmpty()?lastDay:today.toString();
         if(d.length()==1)d=today.plusDays((Integer.parseInt(d)-today.getDayOfWeek().getValue()+7)%7).toString();
         LocalDate when=LocalDate.parse(d);
@@ -105,6 +111,7 @@ final class Assistant {
             return new Reply(human(d)+"\n"+(trips==null?"Для автобуса "+route+" пока нет времени рейсов. Пришли, например, «Автобус "+route.substring(1)+" 19:10, 19:35».":
                 has(s,"расписание|покажи|все рейсы|все автобусы")||!todayOnly&&!hasTime?"Автобус "+route+"\n"+tripList(trips):b.busMessage(route,d,t)));
         }
+        if(has(s,"все классы|всех классов|оба класса|обоих классов")){g="";lastGroup="";}
         if(s.contains("9")&&s.contains("8")&&GROUP.matcher(s).find()&&has(s,"9\\s*г.*8\\s*б|8\\s*б.*9\\s*г"))g="";
         if(!q&&g.isEmpty()&&d.equals(today.toString())&&!pred.sure()&&sub.isEmpty()&&!has(s,"сегодня|расписан|урок|звонок|кабинет|пары|учеб|предмет|домой|по школе"))
             return new Reply("Не понял сообщение. Я помогаю с уроками, парами, танцами и автобусами. Нажми «Примеры» или уточни класс, день и занятие.");

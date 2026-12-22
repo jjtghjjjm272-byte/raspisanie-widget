@@ -357,6 +357,15 @@ public final class MainActivity extends Activity {
     void demo(){
         if(busy)return;
         if(book.demo){undo();return;}
+        if(!book.plans.isEmpty()||!book.buses.isEmpty()||!book.dance.isEmpty()){
+            Book sample=Book.example();
+            FrameLayout panel=new FrameLayout(this);
+            View card=ScheduleWidget.draw(this,sample,new Moment(sample,LocalDateTime.now()),300,260).apply(this,panel);
+            card.setOnClickListener(null);
+            panel.addView(card,new FrameLayout.LayoutParams(F,dp(260)));
+            new AlertDialog.Builder(this).setTitle("Пример с вымышленными данными").setView(panel).setPositiveButton("Закрыть",null).show();
+            return;
+        }
         confirm("Попробовать на примере?","Покажу вымышленные уроки и рейсы с пометкой «демо». Вернуться можно через «Отменить последнее изменение». Первая настоящая запись начнёт новое расписание.","Показать",()->{
             dismissDraft();store.save(Book.example());book=store.load();refreshCard();ScheduleWidget.refresh(this);
             scroll.smoothScrollTo(0,0);toast("Включён пример. Данные вымышлены.");

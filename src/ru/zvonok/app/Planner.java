@@ -13,7 +13,7 @@ final class Planner {
     final LinkedHashSet<String> changed=new LinkedHashSet<>();
     final LinkedHashSet<String> warnings=new LinkedHashSet<>();
     String group="",day="",special="",busDay="";
-    final Set<String> seen=new HashSet<>();
+    final Set<String> seen=new HashSet<>(),patches=new HashSet<>();
     final Map<String,Integer> counters=new HashMap<>();
     final Map<String,Set<Integer>> written=new HashMap<>();
     int rows,ignored;
@@ -24,7 +24,7 @@ final class Planner {
     static final Pattern SPLIT=rx("\\s*(?:;|\\n|\\r|•|\\|\\||→)\\s*");
     static final Pattern METADATA=rx("^(?:расписани[ея]|уроки|класс|пары|учебн[а-я]+ (?:день|недел[а-я]*)|время|предмет|кабинет|занятия|дата|день недели|номер|каб|смена|на|для|с|№|[\\s\\d.:/(),-])+$");
     static final Pattern HEADER=rx("(?<!\\p{L})(?:расписание(?: занятий| уроков)?|занятия|уроки|класс[ауе]?|группа|пары|для|на сегодня|пожалуйста|у нас|в школе|сегодня|завтра)(?!\\p{L})");
-    static final Pattern NOISE=rx("(?<!\\p{L})(?:там|а|у|в|во|на|по|с|к|из|это|до|со|и|плиз|пж|нужно|пусть|тут|время|начало|конец|урок[а-я]*|пар[а-я]*|заняти[еяй]|для|нам|мне|еще)(?!\\p{L})");
+    static final Pattern NOISE=rx("(?<!\\p{L})(?:там|а|у|в|во|на|по|с|к|из|это|до|со|и|плиз|пж|нужно|пусть|тут|время|начало|конец|урок[а-я]*|пар(?:а|ы|ой|е|у|ами|ам)?|заняти[еяй]|для|нам|мне|еще)(?!\\p{L})");
     static final Pattern SHIFT=rx("(?:на\\s+)?(\\d{1,3})\\s*(мин[а-я]*|час[а-я]*)");
     static final Pattern SWAP=rx("(?:поменя[йт][а-я]*|переставь|обменяй)\\s*(?:местами)?\\s*(?:уроки|пары)?\\s*(\\d{1,2})\\s*(?:и|с|,|на)\\s*(\\d{1,2})");
     static final Pattern LIST_DELIM=rx("\\s*,\\s*(?=(?:\\d{1,2}[.)]\\s*)?[а-яa-z](?!аб|уд))");
@@ -42,8 +42,8 @@ final class Planner {
     void parse(String input){
         if(input.length()>70000)throw new IllegalArgumentException("Для одного сообщения выбери до 70 000 знаков.");
         String text=low(input).replace("\u200b","").replace("\ufeff","").replaceAll("(?<=\\d)[꞉：](?=\\d)",":")
-            .replaceAll("(?<=\\d)\\s*\\|\\s*(?=\\d{1,2}[:.])"," ")
-            .replaceAll("(?m)^\\s*[-*#]+\\s*","").replaceAll("(?i)\\b0?([1-9])\\s*[-]?\\s*(?:урок|пара)\\s*[:.]?\\s*(?=\\d{1,2}[:.])","$1) ");
+            .replaceAll("(?<=\\d)\\s*\\|\\s*(?=\\d{1,2}[.:])"," ")
+            .replaceAll("(?m)^\\s*[-*#]+\\s*","").replaceAll("(?i)\\b0?([1-9])\\s*[-]?\\s*(?:урок|пара)\\s*[.:]?\\s*(?=\\d{1,2}[.:])","$1) ");
         text=Tables.expand(text,today);
         for(String raw:SPLIT.split(text)){
             if(raw.trim().isEmpty())continue;
@@ -56,7 +56,9 @@ final class Planner {
             s=s.replaceAll("(?<!\\d),(?=\\s*(?:9\\s*г|8\\s*б|мужество)\\b)","\n");
             s=s.replaceAll("\\s+и\\s+(?=(?:9\\s*г|8\\s*б|мужество)\\b)","\n");
             s=s.replaceAll("\\s+(?=(?:9г|8б|мужество)\\s*:)(?<= )","\n");
-            s=s.replaceAll(",\\s*(?=\\d{1,2}[.)]\\s*\\p{L})","\n");
+            s=s.replaceAll(",\\s*(?=\\d{1,2}(?:[.)]\\s*\\p{L}|\\s*(?:урок|пара)))","\n");
+            if(!CHANGE.matcher(s).find()&&has(s,"\\d+\\s*(?:урок|пара).*\\d+\\s*(?:урок|пара)"))
+                s=s.replaceAll("(?<=\\p{L}|\\d)\\s+(?=\\d{1,2}\\s*(?:урок|пара)\\s+\\p{L})","\n");
             if(!CHANGE.matcher(s).find()&&!BELL_WORD.matcher(s).find()&&s.contains(",")&&!s.matches(".*,(?:\\s*каб\\.?|\\s*ауд\\.?|\\s*класс).*")){
                 s=s.replaceAll(",\\s*(?=\\p{L})","\n");
             }
@@ -65,6 +67,14 @@ final class Planner {
         if(changed.isEmpty()){
             if(!group.isEmpty()&&day.isEmpty())throw new IllegalArgumentException("Добавь день недели или дату и список занятий.");
             throw new IllegalArgumentException("Не нашёл занятий. Например, «9Г вторник 1. Алгебра 08:30–09:15 каб. 204».");
+        }
+        // A complete numbered list replaces one day. Individual corrections are patches.
+        for(Map.Entry<String,Set<Integer>> entry:written.entrySet()){
+            String k=entry.getKey();Set<Integer> indices=entry.getValue();
+            if(patches.contains(k)||ignored>0||group(k).startsWith(BELL))continue;
+            boolean full=indices.size()>=2&&Collections.max(indices)==indices.size();
+            if(full&&book.plans.get(k).keySet().retainAll(indices))
+                warnings.add("Новый список заменит старые занятия для "+group(k)+" · "+human(day(k))+".");
         }
         book.validate();
     }
@@ -76,10 +86,15 @@ final class Planner {
         return day;
     }
     void read(String orig){
-        String s=orig.trim();
+        String s=orig.trim()
+            .replaceAll("(?:кабинет|каб\\.?|аудитори[юя])\\s+(?:у\\s+)?(\\d{1,2})(?:-го)?\\s+(?:урока|урок|пары|пара)\\s+(?:на|в)\\s+(\\d{1,4}[а-я]?)","$1 урок каб. $2")
+            .replaceAll("(?:кабинет|каб\\.?|аудитори[юя])\\s+(?:у\\s+)?([а-я]+)\\s+(?:урока|урок|пары|пара)\\s+(?:на|в)\\s+(\\d{1,4}[а-я]?)","$1 урок каб. $2")
+            .replaceAll("(?<![\\d:.])(\\d{1,4}[а-я]?)\\s+(?:каб(?:инет[еа]?)?|аудитории)(?!\\p{L})","каб. $1")
+            .replaceAll("(?<!\\p{L})в\\s+спорт\\s*зале(?!\\p{L})","спортзал")
+            .replaceAll("(?<!\\p{L})в\\s+актовом\\s+зале(?!\\p{L})","акт. зал");
         String g=groupOf(s),d=dayOf(s,today);
         if(!g.isEmpty()){
-            if(!special.startsWith(BELL)||!d.isEmpty())special="";
+            special="";
             group=g; s=GROUP.matcher(s).replaceAll(" ");
         }
         if(!d.isEmpty()){day=d;s=noDay(s);}
@@ -96,6 +111,13 @@ final class Planner {
         if(BUS.matcher(orig).find()&&!BELL_WORD.matcher(orig).find()){
             special=routeOf(orig);busDay=d.isEmpty()?"0":d;
             if(special.isEmpty())throw new IllegalArgumentException("Какой маршрут записать? Укажи «Автобус 9» или «Автобус 11» и время рейсов.");
+            if(d.length()==1){
+                Matcher days=DAY.matcher(orig);boolean done=false;
+                while(days.find()){
+                    int w=weekday(days.group(1));if(w>=0){busDay=""+w;saveBus(orig);done=true;}
+                }
+                if(done)return;
+            }
             saveBus(orig); return;
         }
         if(special.equals(N)||special.equals(E)){
@@ -131,7 +153,7 @@ final class Planner {
         }
         if(day.equals("0"))day="";
         String dd=useDay(),k=key(group,dd);
-        boolean edit=CHANGE.matcher(s).find()||CANCEL.matcher(orig).find();
+        boolean edit=CHANGE.matcher(s).find()||CANCEL.matcher(orig).find()||has(orig,"в спортзале|в актовом зале");
         Plan old=book.resolved(group,dd);
         Matcher sw=SWAP.matcher(s);
         if(sw.find()){
@@ -159,7 +181,7 @@ final class Planner {
             if(numeral.find()){n=integer(numeral,1);noIndex=numeral.replaceFirst(" ");}
         }
         String existing=subject(rest);
-        if(n==0&&(!existing.isEmpty()&&(edit||!rm.isEmpty()&&tt.isEmpty()&&has(orig,"кабинет|теперь|новый")))){
+        if(n==0&&(!existing.isEmpty()&&(edit||!rm.isEmpty()&&tt.isEmpty()&&has(orig,"кабинет|теперь|новый|в спортзале|в актовом зале|в \\d{2,4}\\s*(?:$|каб)")))){
             for(Slot x:old.values())if(x.name.equalsIgnoreCase(existing)){n=x.n;break;}
         }
         if(CANCEL.matcher(orig).find()){
@@ -178,12 +200,15 @@ final class Planner {
             return;
         }
         if(n==0&&tt.size()>0)for(Slot x:old.values())if(x.start==tt.get(0)){n=x.n;break;}
+        if(n==0&&edit&&has(rest,"кабинет|каб\\.|перенес|вместо")&&!existing.isEmpty()&&old.isEmpty()&&tt.isEmpty())
+            throw new IllegalArgumentException("Для этого дня пока нет расписания. Укажи номер и название занятия.");
         if(n==0)n=has(rest,"добав")&&!old.isEmpty()?old.lastKey()+1:counters.getOrDefault(k,0)+1;
         if(n>12)throw new IllegalArgumentException("Больше 12 занятий за день. Добавь заголовок следующего дня.");
         Slot prev=old.get(n);
-        String raw=noIndex.replaceAll("(?:->|=>|\\bна\\b)\\s*"," на ").trim();
+        String raw=noIndex.replaceAll("(?:->|=>|(?<!\\p{L})на(?!\\p{L}))\\s*"," на ").trim();
         if(has(raw,"вместо")){
-            String[] sides=raw.split("\\bвместо\\b",2);
+            int divider=raw.indexOf("вместо");
+            String[] sides={raw.substring(0,divider),raw.substring(divider+6)};
             if(!subject(sides[0]).isEmpty()){
                 String from=subject(sides[1]);
                 for(Slot x:old.values())if(x.name.equals(from)){n=x.n;prev=x;break;}
@@ -197,6 +222,7 @@ final class Planner {
         raw=clean(raw.replaceAll("[|#]"," "));
         if(raw.matches("\\d+"))raw="";
         String title=name(raw);
+        if(!existing.isEmpty()&&edit&&matchesJustSubject(raw,existing))title=existing;
         if(title.isEmpty()&&prev!=null&&(!rm.isEmpty()||!tt.isEmpty()))title=prev.name;
         if(title.isEmpty()||!has(title,"\\p{L}")||title.length()>72){
             if(!rm.isEmpty()||!tt.isEmpty())throw new IllegalArgumentException("Не вижу названия для занятия №"+n+". Добавь предмет.");
@@ -214,8 +240,12 @@ final class Planner {
         if(auto&&!group.equals(M)&&book.get(bells(group),dd).get(n)==null&&book.get(BELL,dd).get(n)==null)warnings.add("Часть времени взята из стандартных звонков. Их можно поменять в чате.");
         store(group,dd,new Slot(n,title,rm,from,to,auto),edit);
     }
+    boolean matchesJustSubject(String raw,String existing){
+        return PATTERNS.get(existing).matcher(raw).replaceAll("").trim().matches("(?:по|для|у|будет|занятие|урок|теперь|новый|\\s|[.,:-])*");
+    }
     void store(String g,String d,Slot x,boolean edit){
         String k=key(g,d);
+        if(edit)patches.add(k);
         Set<Integer> w=written.computeIfAbsent(k,z->new HashSet<>());
         if(!w.add(x.n)&&!edit)throw new IllegalArgumentException("Дважды указано занятие №"+x.n+" для "+g+" · "+human(d)+". Проверь строки.");
         Plan p=book.edit(g,d,false);
