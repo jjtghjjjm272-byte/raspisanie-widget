@@ -1,0 +1,70 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_vertical" android:background="@drawable/card"
+    android:paddingLeft="15dp" android:paddingRight="15dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+    <LinearLayout style="@style/Row" android:id="@+id/head">
+        <TextView style="@style/Wt.Strong" android:id="@+id/widget_title" android:layout_width="wrap_content" android:text="Расписание" android:textStyle="bold" android:textSize="16dp"/>
+        <TextView style="@style/Wt" android:id="@+id/date" android:gravity="end" android:paddingStart="5dp"/>
+    </LinearLayout>
+    <LinearLayout style="@style/Row" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout style="@style/Col" android:paddingStart="0dp" android:paddingEnd="10dp">
+            <LinearLayout style="@style/Row">
+                <TextView style="@style/Wt.Strong" android:layout_width="wrap_content" android:text="9Г" android:textSize="15dp" android:textStyle="bold"/>
+                <TextView style="@style/Wt" android:id="@+id/a_room" android:paddingStart="7dp" android:text="каб. —"/>
+            </LinearLayout>
+            <TextView style="@style/Wt.Strong" android:id="@+id/a_name" android:textSize="16dp" android:text="Нет уроков" android:layout_marginTop="2dp"/>
+            <TextView style="@style/Wt" android:id="@+id/a_range" android:text="Добавить в чате" android:layout_marginTop="1dp"/>
+            <LinearLayout style="@style/Row" android:layout_marginTop="3dp">
+                <TextView style="@style/Wt" android:id="@+id/a_hint" android:layout_width="wrap_content" android:text="До конца" android:textSize="10dp" android:layout_marginEnd="5dp"/>
+                <Chronometer style="@style/Wt.Time" android:id="@+id/a_timer" android:format="%s" android:countDown="true" android:text="—"/>
+            </LinearLayout>
+            <TextView style="@style/Wt" android:id="@+id/a_row0" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/a_row1" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/a_row2" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/a_row3" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/a_row4" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/a_row5" android:layout_marginTop="3dp" android:visibility="gone"/>
+        </LinearLayout>
+        <TextView android:layout_width="1dp" android:layout_height="match_parent" android:background="#22FFFFFF" android:layout_marginTop="9dp" android:layout_marginBottom="9dp"/>
+        <LinearLayout style="@style/Col" android:paddingStart="10dp" android:paddingEnd="0dp">
+            <LinearLayout style="@style/Row">
+                <TextView style="@style/Wt.Strong" android:layout_width="wrap_content" android:text="8Б" android:textSize="15dp" android:textStyle="bold"/>
+                <TextView style="@style/Wt" android:id="@+id/b_room" android:paddingStart="7dp" android:text="каб. —"/>
+            </LinearLayout>
+            <TextView style="@style/Wt.Strong" android:id="@+id/b_name" android:textSize="16dp" android:text="Нет уроков" android:layout_marginTop="2dp"/>
+            <TextView style="@style/Wt" android:id="@+id/b_range" android:text="Добавить в чате" android:layout_marginTop="1dp"/>
+            <LinearLayout style="@style/Row" android:layout_marginTop="3dp">
+                <TextView style="@style/Wt" android:id="@+id/b_hint" android:layout_width="wrap_content" android:text="До конца" android:textSize="10dp" android:layout_marginEnd="5dp"/>
+                <Chronometer style="@style/Wt.Time" android:id="@+id/b_timer" android:format="%s" android:countDown="true" android:text="—"/>
+            </LinearLayout>
+            <TextView style="@style/Wt" android:id="@+id/b_row0" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/b_row1" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/b_row2" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/b_row3" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/b_row4" android:layout_marginTop="3dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/b_row5" android:layout_marginTop="3dp" android:visibility="gone"/>
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="1dp" android:background="#22FFFFFF" android:layout_marginBottom="7dp"/>
+    <LinearLayout style="@style/Row">
+        <LinearLayout style="@style/Col" android:layout_weight="1.15">
+            <LinearLayout style="@style/Row">
+                <ImageView android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/ic_bus" android:layout_marginEnd="4dp" android:contentDescription="Автобус"/>
+                <TextView style="@style/Wt" android:id="@+id/route" android:text="Автобус №11"/>
+            </LinearLayout>
+            <Chronometer style="@style/Wt.Time" android:id="@+id/bus_timer" android:layout_marginTop="1dp" android:textSize="19dp" android:countDown="true" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/bus_status" android:layout_marginTop="2dp" android:text="Нет рейсов"/>
+            <TextView style="@style/Wt" android:id="@+id/bus_arrival" android:layout_marginTop="1dp" android:visibility="gone"/>
+        </LinearLayout>
+        <LinearLayout style="@style/Col" android:layout_weight="1.75" android:gravity="center_horizontal">
+            <TextView style="@style/Wt.Strong" android:textSize="12dp" android:text="Мужество" android:gravity="center"/>
+            <TextView style="@style/Wt" android:id="@+id/pair0" android:text="Нет расписания" android:gravity="center" android:layout_marginTop="2dp"/>
+            <TextView style="@style/Wt" android:id="@+id/pair1" android:gravity="center" android:layout_marginTop="1dp" android:visibility="gone"/>
+            <TextView style="@style/Wt" android:id="@+id/pair2" android:gravity="center" android:layout_marginTop="1dp" android:visibility="gone"/>
+        </LinearLayout>
+        <LinearLayout style="@style/Col" android:layout_weight="1.15" android:gravity="end">
+            <TextView style="@style/Wt" android:text="Танцы" android:gravity="end"/>
+            <TextView style="@style/Wt.Strong" android:id="@+id/dance" android:text="—" android:textSize="17dp" android:gravity="end" android:layout_marginTop="1dp"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
